@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QNX DriveSafe SDV — Automotive Safety Cockpit</title>
+  <title>QNX DriveSafe SDV v2.0 — Automotive Safety &amp; CAN-Bus Cockpit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background: #050811; color: #e2e8f0; font-family: Inter, system-ui, sans-serif; }
@@ -11,152 +11,172 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
   </style>
 </head>
-<body class="min-h-screen p-5">
-  <div class="max-w-7xl mx-auto space-y-5">
-    <!-- Top Automotive Header -->
-    <header class="panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-4">
-        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center font-extrabold text-white text-lg">SDV</div>
+<body class="min-h-screen p-4">
+  <div class="max-w-7xl mx-auto space-y-4">
+    <!-- Top Header -->
+    <header class="panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center font-extrabold text-white text-base">SDV</div>
         <div>
-          <div class="flex items-center gap-2.5">
-            <h1 class="text-xl font-bold text-white">QNX DriveSafe SDV Cockpit</h1>
-            <span id="modeBadge" class="px-3 py-0.5 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">CRUISE</span>
-            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">QNX Neutrino 8.0</span>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold text-white">QNX DriveSafe SDV Cockpit</h1>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">v2.0</span>
+            <span id="modeBadge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">CRUISE</span>
+            <span id="asilBadge" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/40">ASIL: NOMINAL</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">ISO 26262 ADAS Pipeline · <span class="mono text-slate-300">/dev/drivesafe</span> + <span class="mono text-slate-300">MsgSendPulse()</span> AEB Actuator + <span class="mono text-slate-300">DCMD_PROC_INFO</span> Watchdog</p>
+          <p class="text-xs text-slate-400 mt-0.5">QNX Neutrino 8.0 · <span class="mono text-slate-300">/dev/drivesafe</span> + <span class="mono text-slate-300">MsgSendPulse()</span> AEB + <span class="mono text-slate-300">CAN-Bus 0x101..0x502</span> + <span class="mono text-slate-300">/proc</span> Watchdog</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button id="btnObstacle" onclick="sendCmd('obstacle')" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/45 cursor-pointer">
-          ⚠ Inject Obstacle (AEB Test)
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnObstacle" onclick="sendCmd('obstacle')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/45 cursor-pointer">
+          ⚠ Inject Obstacle (AEB)
         </button>
-        <button id="btnFault" onclick="sendCmd('fault')" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/45 cursor-pointer">
-          ⚡ Inject Watchdog Fault
+        <button id="btnFault" onclick="sendCmd('fault')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/45 cursor-pointer">
+          ⚡ Watchdog Fault
         </button>
-        <button id="btnCruise" onclick="sendCmd('cruise')" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/45 cursor-pointer">
-          ▶ Resume Normal Cruise
+        <button id="btnCruise" onclick="sendCmd('cruise')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/45 cursor-pointer">
+          ▶ Resume Cruise
+        </button>
+        <button onclick="exportBlackbox()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 cursor-pointer">
+          ⬇ Blackbox JSON
         </button>
       </div>
     </header>
 
-    <!-- Instrument Cluster Row -->
+    <!-- Cluster + ADAS + QNX Pulse Row -->
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <!-- Speed & Powertrain Gauge -->
-      <div class="panel rounded-2xl p-6 flex flex-col justify-between">
+      <div class="panel rounded-2xl p-5 flex flex-col justify-between">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Digital Instrument Cluster</span>
           <span id="canFrames" class="text-xs mono text-cyan-300">0 CAN frames</span>
         </div>
-        <div class="my-5 flex items-baseline gap-3">
-          <span id="vSpeed" class="text-6xl font-extrabold text-white mono">--</span>
-          <span class="text-lg text-slate-400 font-semibold">km/h</span>
+        <div class="my-3 flex items-baseline gap-3">
+          <span id="vSpeed" class="text-5xl font-extrabold text-white mono">--</span>
+          <span class="text-base text-slate-400 font-semibold">km/h</span>
+          <span id="vTtc" class="ml-auto text-sm font-bold mono text-emerald-300">TTC: -- s</span>
         </div>
         <div class="grid grid-cols-3 gap-3 text-xs mono pt-3 border-t border-slate-800">
-          <div>
-            <div class="text-slate-400">Motor RPM</div>
-            <div id="vRpm" class="text-sm font-bold text-cyan-300 mt-0.5">--</div>
-          </div>
-          <div>
-            <div class="text-slate-400">EV Battery</div>
-            <div id="vSoc" class="text-sm font-bold text-emerald-300 mt-0.5">--%</div>
-          </div>
-          <div>
-            <div class="text-slate-400">Pack Temp</div>
-            <div id="vTemp" class="text-sm font-bold text-amber-300 mt-0.5">-- °C</div>
-          </div>
+          <div><div class="text-slate-400">Motor RPM</div><div id="vRpm" class="text-sm font-bold text-cyan-300 mt-0.5">--</div></div>
+          <div><div class="text-slate-400">EV Battery</div><div id="vSoc" class="text-sm font-bold text-emerald-300 mt-0.5">--%</div></div>
+          <div><div class="text-slate-400">Pack Temp</div><div id="vTemp" class="text-sm font-bold text-amber-300 mt-0.5">-- °C</div></div>
         </div>
       </div>
 
-      <!-- ADAS LiDAR & Brake Pressure -->
-      <div class="panel rounded-2xl p-6 flex flex-col justify-between">
+      <div class="panel rounded-2xl p-5 flex flex-col justify-between">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ADAS LiDAR &amp; Brake Actuator</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">ADAS LiDAR &amp; Hydraulic Brake</span>
           <span id="vLane" class="text-xs mono text-slate-300">Lane: 0.00m</span>
         </div>
-        <div class="space-y-4 my-3">
+        <div class="space-y-3 my-2">
           <div>
             <div class="flex justify-between text-xs mono mb-1">
-              <span class="text-slate-400">Forward Obstacle Distance</span>
+              <span class="text-slate-400">Forward LiDAR Clearance</span>
               <span id="vLidar" class="font-bold text-cyan-300">-- m</span>
             </div>
-            <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
               <div id="barLidar" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all" style="width: 80%"></div>
             </div>
           </div>
           <div>
             <div class="flex justify-between text-xs mono mb-1">
-              <span class="text-slate-400">Hydraulic Brake Pressure</span>
+              <span class="text-slate-400">Brake Actuator Pressure</span>
               <span id="vBrake" class="font-bold text-rose-300">0.0 bar</span>
             </div>
-            <div class="w-full h-3.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
               <div id="barBrake" class="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all" style="width: 0%"></div>
             </div>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3 text-xs mono pt-3 border-t border-slate-800">
-          <div>
-            <div class="text-slate-400">AEB Triggers</div>
-            <div id="vAebCount" class="text-sm font-bold text-rose-300 mt-0.5">0</div>
-          </div>
-          <div>
-            <div class="text-slate-400">Watchdog Recoveries</div>
-            <div id="vWatchdog" class="text-sm font-bold text-amber-300 mt-0.5">0</div>
-          </div>
+          <div><div class="text-slate-400">AEB Triggers</div><div id="vAebCount" class="text-sm font-bold text-rose-300 mt-0.5">0</div></div>
+          <div><div class="text-slate-400">Watchdog Recoveries</div><div id="vWatchdog" class="text-sm font-bold text-amber-300 mt-0.5">0</div></div>
         </div>
       </div>
 
-      <!-- Deterministic QNX Pulse Latency KPI -->
-      <div class="panel rounded-2xl p-6 flex flex-col justify-between">
+      <div class="panel rounded-2xl p-5 flex flex-col justify-between">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">QNX Pulse AEB Response</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">QNX Pulse AEB Latency</span>
           <span class="text-xs mono text-emerald-300">ClockCycles()</span>
         </div>
-        <div class="my-5 flex items-baseline gap-2">
+        <div class="my-3 flex items-baseline gap-2">
           <span id="vAebLast" class="text-5xl font-extrabold text-cyan-300 mono">--</span>
           <span class="text-base text-slate-400 font-semibold">µs</span>
         </div>
         <div class="grid grid-cols-3 gap-3 text-xs mono pt-3 border-t border-slate-800">
-          <div>
-            <div class="text-slate-400">Avg Pulse</div>
-            <div id="vAebAvg" class="text-sm font-bold text-indigo-300 mt-0.5">-- µs</div>
-          </div>
-          <div>
-            <div class="text-slate-400">Max Pulse</div>
-            <div id="vAebMax" class="text-sm font-bold text-rose-300 mt-0.5">-- µs</div>
-          </div>
-          <div>
-            <div class="text-slate-400">QNX Threads</div>
-            <div id="vThreads" class="text-sm font-bold text-purple-300 mt-0.5">--</div>
-          </div>
+          <div><div class="text-slate-400">Avg Pulse</div><div id="vAebAvg" class="text-sm font-bold text-indigo-300 mt-0.5">-- µs</div></div>
+          <div><div class="text-slate-400">Max Pulse</div><div id="vAebMax" class="text-sm font-bold text-rose-300 mt-0.5">-- µs</div></div>
+          <div><div class="text-slate-400">Uptime</div><div id="vUptime" class="text-sm font-bold text-purple-300 mt-0.5">0s</div></div>
         </div>
       </div>
     </section>
 
-    <!-- Bottom Row: Speed & LiDAR Chart + Safety Event Log -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      <div class="panel rounded-2xl p-5 lg:col-span-2">
-        <div class="flex items-center justify-between mb-3">
+    <!-- Chart + Live CAN-Bus Hex Sniffer -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
           <div>
-            <h2 class="text-sm font-semibold text-white">Real-Time Vehicle Speed &amp; Brake Telemetry (40s Window)</h2>
-            <p class="text-xs text-slate-400">Live 20 Hz ADAS + CAN loop running on QNX Neutrino 8.0</p>
+            <h2 class="text-sm font-semibold text-white">Speed &amp; Brake Actuation Telemetry (40s)</h2>
+            <p class="text-xs text-slate-400">20 Hz ADAS control loop on QNX Neutrino 8.0</p>
           </div>
-          <div class="flex items-center gap-4 text-xs mono">
-            <span class="flex items-center gap-1.5 text-cyan-300"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Speed (km/h)</span>
-            <span class="flex items-center gap-1.5 text-rose-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Brake (bar)</span>
+          <div class="flex items-center gap-3 text-xs mono">
+            <span class="text-cyan-300">● Speed (km/h)</span>
+            <span class="text-rose-300">● Brake (bar)</span>
           </div>
         </div>
-        <div class="w-full h-56 bg-slate-950/75 rounded-xl border border-slate-800 p-2">
-          <svg id="sdvChart" viewBox="0 0 720 200" class="w-full h-full"></svg>
+        <div class="w-full h-48 bg-slate-950/75 rounded-xl border border-slate-800 p-2">
+          <svg id="sdvChart" viewBox="0 0 720 180" class="w-full h-full"></svg>
         </div>
       </div>
 
-      <div class="panel rounded-2xl p-5 flex flex-col">
+      <div class="panel rounded-2xl p-4">
         <div class="flex items-center justify-between mb-2">
-          <h2 class="text-sm font-semibold text-white">ISO 26262 Safety &amp; Event Log</h2>
-          <span id="vUptime" class="text-xs mono text-slate-400">0s</span>
+          <div>
+            <h2 class="text-sm font-semibold text-white">Live CAN-Bus Frame Sniffer (8-Byte Hex)</h2>
+            <p class="text-xs text-slate-400">Real-time encoded vehicle frames from QNX ECU</p>
+          </div>
+          <span class="text-xs mono text-emerald-300">500 kbps CAN</span>
         </div>
-        <div id="sdvLog" class="flex-1 bg-slate-950/75 rounded-xl border border-slate-800 p-3 space-y-1.5 text-xs mono max-h-56 overflow-y-auto"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs mono">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">CAN ID</th>
+                <th class="py-1.5 pr-2">Signal</th>
+                <th class="py-1.5 pr-2">Payload (Hex)</th>
+                <th class="py-1.5">Decoded</th>
+              </tr>
+            </thead>
+            <tbody id="canBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ECU /proc Health + ISO 26262 Event Log -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="panel rounded-2xl p-4">
+        <h2 class="text-sm font-semibold text-white mb-1">ECU Kernel <span class="mono text-cyan-300">/proc</span> Health Monitor</h2>
+        <p class="text-xs text-slate-400 mb-2">Native <span class="mono">DCMD_PROC_INFO</span> + <span class="mono">MAPDEBUG_BASE</span> watchdog scan</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs mono">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-3">PID</th>
+                <th class="py-1.5 pr-3">ECU Process</th>
+                <th class="py-1.5 pr-3">Threads</th>
+                <th class="py-1.5 pr-3">Prio</th>
+                <th class="py-1.5">CPU ms</th>
+              </tr>
+            </thead>
+            <tbody id="procBody" class="divide-y divide-slate-800/60 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel rounded-2xl p-4 flex flex-col">
+        <h2 class="text-sm font-semibold text-white mb-2">ISO 26262 Safety &amp; Event Log</h2>
+        <div id="sdvLog" class="flex-1 bg-slate-950/75 rounded-xl border border-slate-800 p-3 space-y-1 text-xs mono max-h-48 overflow-y-auto"></div>
       </div>
     </section>
   </div>
@@ -165,6 +185,7 @@
     const series = [];
     const logs = [];
     let prevMode = '';
+    let lastJson = null;
 
     function pushLog(msg, cls = 'text-cyan-300') {
       const t = new Date().toLocaleTimeString();
@@ -173,12 +194,22 @@
       document.getElementById('sdvLog').innerHTML = logs.join('');
     }
 
+    function exportBlackbox() {
+      if (!lastJson) return;
+      const blob = new Blob([JSON.stringify(lastJson, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `qnx-drivesafe-blackbox-${Date.now()}.json`;
+      a.click();
+    }
+
     async function sendCmd(action) {
       try {
         const res = await fetch(`/api/cmd?action=${action}`);
         const d = await res.json();
-        if (action === 'obstacle') pushLog(`Obstacle injected (3.8m) -> QNX Pulse AEB in ${d.aeb_last_us.toFixed(2)} µs`, 'text-rose-300');
-        else if (action === 'fault') pushLog('Watchdog fault injected -> FAIL_SAFE stop engaged', 'text-amber-300');
+        lastJson = d;
+        if (action === 'obstacle') pushLog(`Obstacle (3.8m) -> QNX Pulse AEB in ${d.aeb_last_us.toFixed(2)} µs`, 'text-rose-300');
+        else if (action === 'fault') pushLog('Watchdog fault injected -> ASIL-D FAIL_SAFE engaged', 'text-amber-300');
         else pushLog('Resumed autonomous CRUISE mode', 'text-emerald-300');
         render(d);
       } catch (e) {
@@ -189,7 +220,7 @@
     function drawChart() {
       const svg = document.getElementById('sdvChart');
       if (series.length < 2) return;
-      const W = 720, H = 200, PAD = 24, MAX_P = 40;
+      const W = 720, H = 180, PAD = 20, MAX_P = 40;
       const xStep = (W - PAD * 2) / (MAX_P - 1);
       const yMap = (v, maxV) => H - PAD - ((Math.min(v, maxV) / maxV) * (H - PAD * 2));
       const poly = (k, maxV) => series.map((p, i) => {
@@ -207,6 +238,7 @@
     function render(d) {
       if (d.error) return;
       document.getElementById('vSpeed').textContent = d.speed_kmh.toFixed(1);
+      document.getElementById('vTtc').textContent = d.ttc_sec > 50 ? 'TTC: SAFE' : `TTC: ${d.ttc_sec.toFixed(2)} s`;
       document.getElementById('vRpm').textContent = d.rpm.toLocaleString();
       document.getElementById('vSoc').textContent = `${d.soc_pct.toFixed(1)}%`;
       document.getElementById('vTemp').textContent = `${d.battery_temp_c.toFixed(1)} °C`;
@@ -219,26 +251,35 @@
       document.getElementById('vAebLast').textContent = d.aeb_last_us.toFixed(2);
       document.getElementById('vAebAvg').textContent = `${d.aeb_avg_us.toFixed(2)} µs`;
       document.getElementById('vAebMax').textContent = `${d.aeb_max_us.toFixed(2)} µs`;
-      document.getElementById('vThreads').textContent = d.self_threads;
-      document.getElementById('vUptime').textContent = `uptime ${d.uptime_sec}s`;
+      document.getElementById('vUptime').textContent = `${d.uptime_sec}s`;
 
       document.getElementById('barLidar').style.width = `${Math.min(100, (d.lidar_dist_m / 60) * 100).toFixed(0)}%`;
       document.getElementById('barBrake').style.width = `${Math.min(100, (d.brake_bar / 150) * 100).toFixed(0)}%`;
 
-      const badge = document.getElementById('modeBadge');
-      badge.textContent = d.mode;
-      if (d.mode === 'AEB_ACTIVE') {
-        badge.className = 'px-3 py-0.5 text-xs font-bold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/50';
-      } else if (d.mode === 'FAIL_SAFE') {
-        badge.className = 'px-3 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/50';
-      } else {
-        badge.className = 'px-3 py-0.5 text-xs font-bold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
-      }
+      document.getElementById('modeBadge').textContent = d.mode;
+      document.getElementById('asilBadge').textContent = `ASIL: ${d.asil_state || 'NOMINAL'}`;
 
       if (prevMode && prevMode !== d.mode) {
         pushLog(`State transition: ${prevMode} -> ${d.mode}`, d.mode === 'CRUISE' ? 'text-emerald-300' : 'text-amber-300');
       }
       prevMode = d.mode;
+
+      document.getElementById('canBody').innerHTML = (d.can_log || []).map(c => `
+        <tr>
+          <td class="py-1.5 pr-2 text-cyan-300 font-bold">${c.id}</td>
+          <td class="py-1.5 pr-2 text-white">${c.sig}</td>
+          <td class="py-1.5 pr-2 text-amber-300">${c.hex}</td>
+          <td class="py-1.5 text-emerald-300">${c.val}</td>
+        </tr>`).join('');
+
+      document.getElementById('procBody').innerHTML = (d.procs || []).map(p => `
+        <tr>
+          <td class="py-1.5 pr-3 text-cyan-300">${p.pid}</td>
+          <td class="py-1.5 pr-3 text-white font-semibold">${p.name}</td>
+          <td class="py-1.5 pr-3">${p.threads}</td>
+          <td class="py-1.5 pr-3">${p.prio}</td>
+          <td class="py-1.5">${p.cpu_ms}</td>
+        </tr>`).join('');
 
       series.push({ speed: d.speed_kmh, brake: d.brake_bar });
       if (series.length > 40) series.shift();
@@ -248,11 +289,13 @@
     async function poll() {
       try {
         const res = await fetch('/api/sdv');
-        render(await res.json());
+        const d = await res.json();
+        lastJson = d;
+        render(d);
       } catch (e) {}
     }
 
-    pushLog('Connected to QNX DriveSafe SDV (/dev/drivesafe)');
+    pushLog('Connected to QNX DriveSafe SDV v2.0 (/dev/drivesafe)');
     poll();
     setInterval(poll, 600);
   </script>

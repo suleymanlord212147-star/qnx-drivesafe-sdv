@@ -1,14 +1,15 @@
-# QNX DriveSafe SDV — Automotive & Mobility Safety Controller
+# QNX DriveSafe SDV v2.0 — Automotive Safety, CAN-Bus & ADAS Controller
 
 > **QNX Global Hackathon Submission (`Automotive & Mobility`)**  
-> Deterministic ADAS Autonomous Emergency Braking (AEB), CAN-Bus telemetry, and ISO 26262 `/proc` watchdog running natively on **QNX Neutrino 8.0** (`x86_64` & `aarch64le`).
+> Deterministic ADAS Autonomous Emergency Braking (AEB), live 8-byte CAN-Bus frame sniffer, Time-to-Collision (TTC) / ASIL-D state machine, and ISO 26262 `/proc` ECU watchdog running natively on **QNX Neutrino 8.0** (`x86_64` & `aarch64le`).
 
-## Architecture
-- **Native QNX Resource Manager (`/dev/drivesafe`)**: Exposes live vehicle state directly inside QNX Neutrino.
-- **20 Hz ADAS & CAN-Bus Loop**: Simulates vehicle speed, RPM, EV battery SoC/temperature, LiDAR obstacle distance, lane offset, and hydraulic brake pressure.
-- **Deterministic Pulse AEB Actuator (`MsgSendPulse` + `ClockCycles()`)**: Measures exact sub-millisecond end-to-end brake actuation latency when an obstacle is injected.
-- **ISO 26262 Watchdog (`DCMD_PROC_INFO`)**: Monitors `/proc/<pid>/as` thread & CPU health and transitions to `FAIL_SAFE` with automatic recovery on fault injection.
-- **DriveSafe Cockpit (`host/server.py` + `host/index.html`)**: Real-time digital instrument cluster, 40s speed/brake SVG telemetry chart, and interactive fault/obstacle injection controls.
+## Key Capabilities (v2.0)
+- **Native QNX Resource Manager (`/dev/drivesafe`)**: Exposes live SDV state directly inside QNX Neutrino (`cat /dev/drivesafe`).
+- **20 Hz ADAS & Live CAN-Bus Frame Sniffer**: Streams 8-byte hex CAN frames (`0x101 POWERTRAIN_RPM`, `0x204 ADAS_LIDAR_OBJ`, `0x310 AEB_HYDRAULIC_CMD`, `0x420 EV_BMS_THERMAL`, `0x502 LANE_KEEP_ASSIST`) with live decoded values.
+- **Real-Time TTC & ASIL-D State Machine**: Computes Time-to-Collision (`TTC`) continuously and transitions across `NOMINAL`, `FCW_ADVISORY`, `AEB_CRITICAL`, and `ASIL_D_FAILSAFE`.
+- **Deterministic Pulse AEB Actuator (`MsgSendPulse` + `ClockCycles()`)**: Measures sub-millisecond end-to-end brake actuation latency when an obstacle is injected.
+- **ISO 26262 ECU `/proc` Watchdog (`DCMD_PROC_INFO` + `DCMD_PROC_MAPDEBUG_BASE`)**: Scans live QNX ECU processes (`procnto-smp-instr`, `drivesafe_sdv`, `io-sock`, `devb-eide`) and automatically recovers from injected faults.
+- **DriveSafe SDV Cockpit (`host/server.py` + `host/index.html`)**: Digital instrument cluster, 40s speed/brake SVG chart, CAN-Bus hex sniffer table, ECU `/proc` monitor, and 1-click blackbox JSON export.
 
 ## Build & Run (QNX SDP 8.0)
 ```bash
